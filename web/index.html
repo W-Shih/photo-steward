@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title data-message="title">AI Photo Steward</title>
   <link rel="stylesheet" href="/style.css">
+  <!-- defer lets the browser build the page before app.js looks up elements. -->
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -32,6 +33,7 @@
       <section class="panel" aria-labelledby="upload-title">
         <h2 id="upload-title" data-message="uploadTitle">Upload an image</h2>
         <form id="upload-form">
+          <!-- app.js uses these IDs to connect the drop area and file picker to selectFile. -->
           <div id="dropzone" class="dropzone">
             <img id="preview" alt="Selected image preview" hidden>
             <div id="upload-invite" class="invite">
@@ -52,6 +54,7 @@
       <section class="panel result-panel" aria-labelledby="result-title">
         <h2 id="result-title" data-message="resultTitle">Analysis results</h2>
         <p id="status" class="status" role="status">Choose an image and start the analysis to see results here.</p>
+        <!-- The labels use translation keys. JavaScript fills the empty result fields. -->
         <div id="result" hidden>
           <dl class="details">
             <div>

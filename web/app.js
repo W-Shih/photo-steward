@@ -1,4 +1,5 @@
 // Preview the selected image, submit it for analysis, and display the result.
+// Each ID connects JavaScript to a DOM element created from index.html.
 const byId = (id) => document.getElementById(id);
 const input = byId("image");
 const dropzone = byId("dropzone");
@@ -113,10 +114,12 @@ const mimeByExtension = {
 };
 const supportedTypes = new Set(Object.values(mimeByExtension));
 
+// Keep interaction state for this browser tab.
 let selection = null;
 let previewUrl = null;
 let activeRequest = null;
 let language = defaultLanguage;
+// Store the message key so the current status can be translated.
 let statusMessage = { key: "idle", isError: false };
 let copyMessage = "";
 
@@ -145,6 +148,7 @@ function renderControls() {
 }
 
 function renderLanguage() {
+  // Refresh interface text. Previously returned analysis stays in its original language.
   const text = messages[language];
   document.documentElement.lang = language;
   languagePicker.value = language;
@@ -166,6 +170,7 @@ try {
 renderLanguage();
 
 languagePicker.addEventListener("change", () => {
+  // Changing the language updates the DOM and saved preference without submitting the form.
   language = languagePicker.value;
   renderLanguage();
   try {
@@ -176,13 +181,15 @@ languagePicker.addEventListener("change", () => {
 });
 
 function selectFile(file) {
-  // Cancel the pending browser request and clear the previous image's results.
+  // Cancel the browser's pending fetch and clear the previous result. The
+  // server may still finish work that already started.
   activeRequest?.abort();
   activeRequest = null;
   selection = null;
   result.hidden = true;
   showCopyStatus("");
   renderControls();
+  // Release the previous local preview before replacing it.
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   previewUrl = null;
   preview.removeAttribute("src");
@@ -203,7 +210,7 @@ function selectFile(file) {
   }
 
   selection = { file, type };
-  // A local object URL lets the browser preview the image before upload.
+  // The object URL points to the local file. Previewing does not send a request.
   previewUrl = URL.createObjectURL(file.slice(0, file.size, type));
   preview.src = previewUrl;
   preview.hidden = false;
@@ -214,12 +221,15 @@ function selectFile(file) {
   renderControls();
 }
 
+// The file picker and drop handler both use selectFile.
 input.addEventListener("change", () => {
   if (input.files.length) selectFile(input.files[0]);
+  // Clear the picker so choosing the same file can fire change again.
   input.value = "";
 });
 
 dropzone.addEventListener("dragover", (event) => {
+  // Allow a drop on this element by canceling the default drag behavior.
   event.preventDefault();
   dropzone.classList.add("dragging");
 });
@@ -237,6 +247,7 @@ function renderResult(analysis, resultLanguage) {
   byId("category").textContent = analysis.category;
   byId("summary").textContent = analysis.summary;
   byId("filename").textContent = analysis.filename;
+  // Turn each JSON tag into one list item before replacing the list.
   const tags = analysis.tags.map(({ group, value }) => {
     const tag = document.createElement("li");
     const label = document.createElement("span");
@@ -253,6 +264,7 @@ function renderResult(analysis, resultLanguage) {
 }
 
 byId("upload-form").addEventListener("submit", async (event) => {
+  // Keep the current page open and send the request with fetch.
   event.preventDefault();
   if (!selection || activeRequest) return;
   const request = new AbortController();
@@ -277,6 +289,7 @@ byId("upload-form").addEventListener("submit", async (event) => {
     const data = await response.json();
     // A response for a previous selection must never replace the current result.
     if (request !== activeRequest) return;
+    // An HTTP error still returns a Response. The status determines whether it is OK.
     if (response.ok) renderResult(data, requestLanguage);
     else {
       const key = Object.hasOwn(messages[language], data.error) ? data.error : "analysisFailed";
