@@ -12,9 +12,15 @@ uv --no-cache run --offline python app.py
 
 若還沒設定金鑰，將 `.env.example` 複製為 `.env` 並填入 `AI_BUILDER_TOKEN`。也可以由執行服務的環境提供同名變數。使用 `--port 8001` 可更換連接埠。
 
-選擇一張 JPG、PNG 或 WebP 圖片（上限 8 MB），按下「分析圖片」後，後端透過 AI Builders 的 `gemini-3.8-flash` 取得圖片類別、核心文字摘要、結構化標籤和建議檔名。如果本機的 `lesson5_sample_cards/` 有隨課圖片，可用來自測。
+可在語言選單選擇 **English (US)** 或 **繁體中文（台灣）**。介面預設為美式英文，並會在瀏覽器記住你的選擇。選擇一張 JPG、PNG 或 WebP 圖片（上限 8 MB）後，按下 **Analyze image** 或 **分析圖片**。後端透過 AI Builders 的 `gemini-3.8-flash` 取得圖片類別、核心文字摘要、結構化標籤和建議檔名。如果本機的 `lesson5_sample_cards/` 有隨課圖片，可用來自測。
+
+每次分析都使用送出圖片時所選的語言。切換語言會更新介面和畫面上已有的錯誤訊息。既有分析結果會保留原本的語言，切換時也不會再次呼叫模型。
 
 本機模式預設只監聽 `127.0.0.1`。後端會將上傳的圖片送至 AI Builders 分析，應用程式只在記憶體中處理圖片。你可以複製建議檔名，再自行替檔案重新命名。
+
+## 分析 API
+
+`POST /api/analyze` 接受原始圖片資料，並以 `Content-Type` 標示圖片格式。瀏覽器用 `X-Analysis-Language` 傳送所選的 `en-US` 或 `zh-TW`。未提供這個標頭時，後端預設使用 `zh-TW`，以相容既有 API 呼叫。兩種語言的回傳欄位相同。錯誤會在 `error` 欄位回傳固定代碼，例如 `IMAGE_TOO_LARGE`，由瀏覽器依目前的介面語言顯示對應訊息。
 
 ## 部署至 AI Builders
 

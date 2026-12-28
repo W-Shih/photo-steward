@@ -11,17 +11,26 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
-button:focus-visible, .picker:focus-within {
+button:focus-visible, select:focus-visible, .picker:focus-within {
   outline: 3px solid #28796c;
   outline-offset: 3px;
 }
 
 .wrap { max-width: 1090px; margin: 0 auto; padding-inline: 26px; }
 .topbar { background: #fcfdf9; border-bottom: 1px solid var(--border); }
-.brand { display: flex; align-items: center; gap: 10px; min-height: 65px; font-weight: 750; }
+.topbar-content { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; padding-block: 10px; }
+.brand { display: flex; align-items: center; gap: 10px; min-height: 45px; font-weight: 750; }
+.language-picker { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .87rem; }
+.language-picker select {
+  padding: 5px 8px;
+  border: 1px solid #b5c8bd;
+  border-radius: 8px;
+  background: #fff;
+  color: #192c38;
+}
 .brand-mark {
   display: grid;
   place-items: center;

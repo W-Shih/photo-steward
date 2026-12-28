@@ -1,64 +1,76 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="en-US">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AI 視覺看圖管家</title>
+  <title data-message="title">AI Photo Steward</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
   <header class="topbar">
-    <div class="wrap brand"><span aria-hidden="true" class="brand-mark">◈</span> 看圖管家</div>
+    <div class="wrap topbar-content">
+      <div class="brand">
+        <span aria-hidden="true" class="brand-mark">◈</span>
+        <span data-message="brand">Photo Steward</span>
+      </div>
+      <label class="language-picker">
+        <span data-message="languageLabel">Language</span>
+        <select id="language">
+          <option value="en-US" lang="en-US" selected>English (US)</option>
+          <option value="zh-TW" lang="zh-TW">繁體中文（台灣）</option>
+        </select>
+      </label>
+    </div>
   </header>
   <main class="wrap">
     <div class="intro">
-      <h1>AI 視覺看圖管家</h1>
-      <p>從圖片擷取重點、整理標籤，為檔案找個好名字。</p>
+      <h1 data-message="title">AI Photo Steward</h1>
+      <p data-message="intro">Find the key details in an image, organize its tags, and give the file a clear name.</p>
     </div>
     <div class="workspace">
       <section class="panel" aria-labelledby="upload-title">
-        <h2 id="upload-title">上傳圖片</h2>
+        <h2 id="upload-title" data-message="uploadTitle">Upload an image</h2>
         <form id="upload-form">
           <div id="dropzone" class="dropzone">
-            <img id="preview" alt="所選圖片預覽" hidden>
+            <img id="preview" alt="Selected image preview" hidden>
             <div id="upload-invite" class="invite">
               <div class="upload-icon" aria-hidden="true">↑</div>
-              <p>拖曳圖片到這裡</p>
+              <p data-message="dropImage">Drop an image here</p>
             </div>
             <label class="picker">
               <input id="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
-              <span id="picker-label">選擇圖片</span>
+              <span id="picker-label">Choose an image</span>
             </label>
           </div>
           <p id="file-name" class="file-name" hidden></p>
-          <p class="file-hint">JPG、PNG、WebP · 上限 8 MB</p>
-          <button id="analyze" class="primary" type="submit" disabled>分析圖片</button>
+          <p class="file-hint" data-message="fileHint">JPG, PNG, or WebP · Up to 8 MB</p>
+          <button id="analyze" class="primary" type="submit" disabled>Analyze image</button>
         </form>
-        <p class="privacy">開始分析時，圖片會由伺服器送至 AI Builders。</p>
+        <p class="privacy" data-message="privacy">The server sends your image to AI Builders when you start an analysis.</p>
       </section>
       <section class="panel result-panel" aria-labelledby="result-title">
-        <h2 id="result-title">分析結果</h2>
-        <p id="status" class="status" role="status">選擇圖片並開始分析，結果會顯示在這裡。</p>
+        <h2 id="result-title" data-message="resultTitle">Analysis results</h2>
+        <p id="status" class="status" role="status">Choose an image and start the analysis to see results here.</p>
         <div id="result" hidden>
           <dl class="details">
             <div>
-              <dt>圖片類別</dt>
+              <dt data-message="category">Image category</dt>
               <dd id="category" class="category"></dd>
             </div>
             <div>
-              <dt>核心文字摘要</dt>
+              <dt data-message="summary">Key text summary</dt>
               <dd id="summary"></dd>
             </div>
             <div>
-              <dt>結構化標籤</dt>
+              <dt data-message="tags">Structured tags</dt>
               <dd><ul id="tags" class="tags"></ul></dd>
             </div>
             <div>
-              <dt>檔案重新命名建議</dt>
+              <dt data-message="filename">Suggested filename</dt>
               <dd class="filename-box">
                 <code id="filename"></code>
-                <button id="copy-name" type="button">複製</button>
+                <button id="copy-name" type="button" data-message="copyName">Copy</button>
               </dd>
             </div>
           </dl>
