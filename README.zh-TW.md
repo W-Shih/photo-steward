@@ -21,3 +21,9 @@ uv --no-cache run --offline python app.py
 AI Builders 從公開 GitHub 倉庫指定分支的根目錄讀取 `Dockerfile`。容器用單一 HTTP 程序提供網頁和 API，監聽平台注入的 `PORT`。`GET /healthz` 可檢查 HTTP 服務狀態。
 
 部署請求可參考 `deploy-config.example.json`。設定實際的公開 GitHub 倉庫網址、服務名稱與分支。AI Builders 會在執行時注入 `AI_BUILDER_TOKEN`，部署填寫的 `env_vars` 僅供非敏感設定使用。
+
+## 專案協作規範
+
+[English (US)](AGENTS.md) · [繁體中文（台灣）](translations/agent-guidelines.zh-TW.md)
+
+Agent 以 `AGENTS.md` 為規範來源。繁體中文版供使用者閱讀，只有使用者要求查閱或更新中文版規範時，agent 才需要開啟。

@@ -21,3 +21,9 @@ Local mode listens on `127.0.0.1` by default. The backend sends uploads to AI Bu
 AI Builders reads the `Dockerfile` at the root of the selected branch in a public GitHub repository. The container serves the web page and API from one HTTP process and listens on the platform's `PORT`. Use `GET /healthz` to check the HTTP service.
 
 Use `deploy-config.example.json` as the request template. Fill in the public GitHub repository URL, service name, and branch. AI Builders injects `AI_BUILDER_TOKEN` at runtime. Use `env_vars` for non-sensitive configuration only.
+
+## Repository guidelines
+
+[English (US)](AGENTS.md) · [繁體中文（台灣）](translations/agent-guidelines.zh-TW.md)
+
+`AGENTS.md` is the source for agent instructions. The Traditional Chinese translation is for human readers. Agents should open it only when the user asks to review or update the Traditional Chinese guidelines.
