@@ -22,13 +22,13 @@ Local mode listens on `127.0.0.1` by default. The backend sends uploads to AI Bu
 
 `POST /api/analyze` accepts raw image bytes with the image's `Content-Type`. A successful response includes `results.en-US` and `results.zh-TW`. Each version contains `category`, `summary`, `tags`, and `filename`. Errors return a stable code in the `error` field, such as `IMAGE_TOO_LARGE`. The browser displays the message in the current interface language.
 
-## Deploy to AI Builders
+## Deploy with Docker
 
-AI Builders reads the `Dockerfile` at the root of the selected branch in a public GitHub repository. The container serves the web page and API from one HTTP process and listens on the platform's `PORT`. Use `GET /healthz` to check the HTTP service.
+Build the image from the [Dockerfile](Dockerfile) in the repository root. The container serves the web page and API from a single HTTP process on `0.0.0.0`. Configure your host to route traffic to the container's `PORT`, which defaults to `8000`.
 
-Use `deploy-config.example.json` as the request template. Fill in the public GitHub repository URL, service name, and branch. AI Builders injects `AI_BUILDER_TOKEN` at runtime. Use `env_vars` for non-sensitive configuration only.
+Provide `AI_BUILDER_TOKEN` to the backend at runtime through your host's secret settings so the analysis API can call AI Builders. For a public HTTPS deployment, set `PHOTO_STEWARD_PUBLIC_ORIGIN` to the site's origin, such as `https://photos.example.com`, with no trailing slash. The backend uses it to validate browser uploads behind a reverse proxy.
 
-Set `PHOTO_STEWARD_PUBLIC_ORIGIN` in `env_vars` to the site's public HTTPS origin, for example `https://your-service-name.ai-builders.space`. Use the scheme and hostname without a trailing slash so the backend can recognize uploads from the public page behind the proxy.
+Use `GET /healthz` to check that the HTTP service is responding.
 
 ## Repository guidelines
 
