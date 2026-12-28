@@ -6,8 +6,8 @@
   <!-- data-message is a lookup key that app.js uses to translate this text. -->
   <title data-message="title">AI Photo Steward</title>
   <link rel="stylesheet" href="/style.css">
-  <!-- defer lets the browser build the page before app.js looks up elements. -->
-  <script src="/app.js" defer></script>
+  <!-- Module scripts run after the HTML is parsed and keep their names scoped. -->
+  <script type="module" src="/app.js"></script>
 </head>
 <body>
   <header class="topbar">
