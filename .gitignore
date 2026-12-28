@@ -4,7 +4,7 @@
 .mcp.json
 .venv/
 __pycache__/
-/lesson5_sample_cards/
+/sample_cards/
 *.[jJ][pP][gG]
 *.[jJ][pP][eE][gG]
 *.[pP][nN][gG]
