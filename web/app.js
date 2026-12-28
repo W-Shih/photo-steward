@@ -1,5 +1,9 @@
 // Preview the selected image, submit it for analysis, and display the result.
-// Each ID connects JavaScript to a DOM element created from index.html.
+// Read the interaction in this order: selectFile, the form's submit handler,
+// and renderResult. The language picker updates the page on a separate path.
+
+// The DOM is the browser's in-memory representation of the HTML page.
+// Each ID below connects JavaScript to an element in index.html.
 const byId = (id) => document.getElementById(id);
 const input = byId("image");
 const dropzone = byId("dropzone");
@@ -42,7 +46,6 @@ const messages = {
     REQUEST_NOT_ALLOWED: "Upload your image from the Photo Steward page.",
     NOT_FOUND: "This feature is unavailable.",
     SERVER_BUSY: "Photo Steward is busy. Please try again shortly.",
-    UNSUPPORTED_LANGUAGE: "Select English or Traditional Chinese and try again.",
     INVALID_UPLOAD: "The upload request was invalid. Please try again.",
     INVALID_CONTENT_LENGTH: "The upload did not include a valid image size.",
     EMPTY_IMAGE: "The image is empty. Choose another file.",
@@ -88,7 +91,6 @@ const messages = {
     REQUEST_NOT_ALLOWED: "請從看圖管家頁面上傳圖片。",
     NOT_FOUND: "目前無法使用這項功能。",
     SERVER_BUSY: "看圖管家目前忙碌，請稍後再試。",
-    UNSUPPORTED_LANGUAGE: "請選擇英文或繁體中文後再試。",
     INVALID_UPLOAD: "上傳請求格式無效，請重試。",
     INVALID_CONTENT_LENGTH: "上傳請求缺少有效的圖片大小。",
     EMPTY_IMAGE: "這個檔案是空的，請選擇其他圖片。",
@@ -114,14 +116,15 @@ const mimeByExtension = {
 };
 const supportedTypes = new Set(Object.values(mimeByExtension));
 
-// Keep interaction state for this browser tab.
+// This state belongs to the open browser tab. It survives DOM updates.
 let selection = null;
 let previewUrl = null;
 let activeRequest = null;
+// Keep both analyses in memory so changing the language only updates the DOM.
+let resultsByLanguage = null;
 let language = defaultLanguage;
-// Store the message key so the current status can be translated.
+// Keep the status key so a language change can translate the current message.
 let statusMessage = { key: "idle", isError: false };
-let copyMessage = "";
 
 function renderStatus() {
   const { key, isError } = statusMessage;
@@ -136,7 +139,6 @@ function showStatus(key, isError = false) {
 }
 
 function showCopyStatus(key) {
-  copyMessage = key;
   copyStatus.textContent = key ? messages[language][key] : "";
 }
 
@@ -148,7 +150,7 @@ function renderControls() {
 }
 
 function renderLanguage() {
-  // Refresh interface text. Previously returned analysis stays in its original language.
+  // data-message on an HTML element names its entry in the messages dictionary.
   const text = messages[language];
   document.documentElement.lang = language;
   languagePicker.value = language;
@@ -158,7 +160,7 @@ function renderLanguage() {
   preview.alt = text.previewAlt;
   renderControls();
   renderStatus();
-  showCopyStatus(copyMessage);
+  renderResult();
 }
 
 try {
@@ -170,7 +172,8 @@ try {
 renderLanguage();
 
 languagePicker.addEventListener("change", () => {
-  // Changing the language updates the DOM and saved preference without submitting the form.
+  // Changing the language updates the DOM and browser storage. Only the form's
+  // submit handler sends a new analysis request.
   language = languagePicker.value;
   renderLanguage();
   try {
@@ -186,10 +189,11 @@ function selectFile(file) {
   activeRequest?.abort();
   activeRequest = null;
   selection = null;
+  resultsByLanguage = null;
   result.hidden = true;
   showCopyStatus("");
   renderControls();
-  // Release the previous local preview before replacing it.
+  // Release the old preview URL before creating one for a different file.
   if (previewUrl) URL.revokeObjectURL(previewUrl);
   previewUrl = null;
   preview.removeAttribute("src");
@@ -210,7 +214,8 @@ function selectFile(file) {
   }
 
   selection = { file, type };
-  // The object URL points to the local file. Previewing does not send a request.
+  // The object URL points to the local file in this browser tab. Previewing
+  // the image does not make an HTTP request.
   previewUrl = URL.createObjectURL(file.slice(0, file.size, type));
   preview.src = previewUrl;
   preview.hidden = false;
@@ -221,15 +226,15 @@ function selectFile(file) {
   renderControls();
 }
 
-// The file picker and drop handler both use selectFile.
+// The picker and drag-and-drop handlers share the same file validation.
 input.addEventListener("change", () => {
   if (input.files.length) selectFile(input.files[0]);
-  // Clear the picker so choosing the same file can fire change again.
+  // Reset the input so selecting the same file again fires another change event.
   input.value = "";
 });
 
 dropzone.addEventListener("dragover", (event) => {
-  // Allow a drop on this element by canceling the default drag behavior.
+  // Suppressing the default drag behavior allows the browser to fire drop here.
   event.preventDefault();
   dropzone.classList.add("dragging");
 });
@@ -242,12 +247,15 @@ dropzone.addEventListener("drop", (event) => {
   if (event.dataTransfer.files.length) selectFile(event.dataTransfer.files[0]);
 });
 
-function renderResult(analysis, resultLanguage) {
+function renderResult() {
+  // Choose the version from the completed upload using the current language.
+  if (!resultsByLanguage) return;
+  const analysis = resultsByLanguage[language];
   // Render model output as plain text so the browser does not interpret it as HTML.
   byId("category").textContent = analysis.category;
   byId("summary").textContent = analysis.summary;
   byId("filename").textContent = analysis.filename;
-  // Turn each JSON tag into one list item before replacing the list.
+  // Turn the JSON tag array into a list of DOM elements and replace the old list.
   const tags = analysis.tags.map(({ group, value }) => {
     const tag = document.createElement("li");
     const label = document.createElement("span");
@@ -256,22 +264,20 @@ function renderResult(analysis, resultLanguage) {
     return tag;
   });
   byId("tags").replaceChildren(...tags);
-  for (const id of ["category", "summary", "tags", "filename"]) {
-    byId(id).lang = resultLanguage;
-  }
+  showCopyStatus("");
   showStatus("");
   result.hidden = false;
 }
 
 byId("upload-form").addEventListener("submit", async (event) => {
-  // Keep the current page open and send the request with fetch.
+  // Use fetch instead of the browser's default form submission, which navigates
+  // away from the page. This lets us update the current DOM with the response.
   event.preventDefault();
   if (!selection || activeRequest) return;
   const request = new AbortController();
-  // The result keeps the language selected when this request began.
-  const requestLanguage = language;
   activeRequest = request;
   renderControls();
+  resultsByLanguage = null;
   result.hidden = true;
   showCopyStatus("");
   showStatus("loading");
@@ -279,19 +285,19 @@ byId("upload-form").addEventListener("submit", async (event) => {
     // Send raw image bytes to our backend, which supplies the AI Builders token.
     const response = await fetch("/api/analyze", {
       method: "POST",
-      headers: {
-        "Content-Type": selection.type,
-        "X-Analysis-Language": requestLanguage,
-      },
+      headers: { "Content-Type": selection.type },
       body: selection.file,
       signal: request.signal,
     });
     const data = await response.json();
     // A response for a previous selection must never replace the current result.
     if (request !== activeRequest) return;
-    // An HTTP error still returns a Response. The status determines whether it is OK.
-    if (response.ok) renderResult(data, requestLanguage);
-    else {
+    // fetch returns a Response for HTTP errors, too. response.ok is true for 2xx.
+    if (response.ok) {
+      resultsByLanguage = data.results;
+      renderResult();
+    } else {
+      // Translate the server's error code using the current interface language.
       const key = Object.hasOwn(messages[language], data.error) ? data.error : "analysisFailed";
       showStatus(key, true);
     }
@@ -306,10 +312,15 @@ byId("upload-form").addEventListener("submit", async (event) => {
 });
 
 byId("copy-name").addEventListener("click", async () => {
+  const shownResults = resultsByLanguage;
+  const filename = byId("filename").textContent;
+  let feedback = "copied";
   try {
-    await navigator.clipboard.writeText(byId("filename").textContent);
-    showCopyStatus("copied");
+    await navigator.clipboard.writeText(filename);
   } catch {
-    showCopyStatus("copyFailed");
+    feedback = "copyFailed";
+  }
+  if (shownResults === resultsByLanguage && filename === byId("filename").textContent) {
+    showCopyStatus(feedback);
   }
 });
