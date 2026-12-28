@@ -66,7 +66,7 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def load_token():
+def _load_token():
     """Read the token from the environment, falling back to the local .env."""
     token = os.environ.get("AI_BUILDER_TOKEN", "").strip()
     if token:
@@ -84,7 +84,7 @@ def load_token():
     return ""
 
 
-def detect_image(data):
+def _detect_image(data):
     """Return the media type for a supported file signature, or None."""
     if data.startswith(b"\xff\xd8\xff"):
         return "image/jpeg"
@@ -95,14 +95,14 @@ def detect_image(data):
     return None
 
 
-def required_text(value, limit):
+def _required_text(value, limit):
     """Return trimmed, length-limited text or raise ValueError."""
     if not isinstance(value, str) or not value.strip():
         raise ValueError("Expected a nonempty string")
     return value.strip()[:limit]
 
 
-def parse_analysis(body, image_type, language):
+def _parse_analysis(body, image_type, language):
     """Validate the model's JSON and return the fields used by the web app."""
     # The API wraps the model's JSON text inside a chat response.
     content = body["choices"][0]["message"]["content"]
@@ -114,11 +114,11 @@ def parse_analysis(body, image_type, language):
     if not isinstance(tags, list) or not tags:
         raise ValueError("Expected at least one tag")
     normalized_tags = [
-        {"group": required_text(tag["group"], 32), "value": required_text(tag["value"], 100)}
+        {"group": _required_text(tag["group"], 32), "value": _required_text(tag["value"], 100)}
         for tag in tags[:6]
     ]
     # Clean the name for Windows and use the detected extension.
-    stem = required_text(result["filename"], 120)
+    stem = _required_text(result["filename"], 120)
     stem = re.sub(r"\.(?:jpe?g|png|webp)$", "", stem, flags=re.IGNORECASE)
     stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "-", stem)
     stem = re.sub(r"\s+", "-", stem).strip(" .-")[:80].rstrip(" .-")
@@ -127,14 +127,14 @@ def parse_analysis(body, image_type, language):
     if re.fullmatch(r"(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])", stem.split(".")[0], re.I):
         stem = f"photo-{stem}"
     return {
-        "category": required_text(result["category"], 80),
-        "summary": required_text(result["summary"], 2000),
+        "category": _required_text(result["category"], 80),
+        "summary": _required_text(result["summary"], 2000),
         "tags": normalized_tags,
         "filename": f"{stem}.{IMAGE_EXTENSIONS[image_type]}",
     }
 
 
-def analyze_image(data, image_type, token, language):
+def _analyze_image(data, image_type, token, language):
     """Send an image to AI Builders and return its normalized analysis."""
     image_data = base64.b64encode(data).decode("ascii")
     prompt, instruction = PROMPTS[language]
@@ -158,7 +158,7 @@ def analyze_image(data, image_type, token, language):
     )
     try:
         with build_opener(NoRedirect()).open(request, timeout=90) as response:
-            return parse_analysis(json.load(response), image_type, language)
+            return _parse_analysis(json.load(response), image_type, language)
     except HTTPError as error:
         error.close()
         if error.code in (401, 403):
@@ -270,16 +270,16 @@ class Handler(BaseHTTPRequestHandler):
             raise AnalysisError(408, "UPLOAD_TIMEOUT") from None
         finally:
             self.connection.settimeout(None)
-        if len(data) != length or detect_image(data) != content_type:
+        if len(data) != length or _detect_image(data) != content_type:
             raise AnalysisError(415, "INVALID_IMAGE")
 
         try:
-            token = load_token()
+            token = _load_token()
         except (OSError, UnicodeError):
             raise AnalysisError(503, "TOKEN_UNAVAILABLE") from None
         if not token:
             raise AnalysisError(503, "TOKEN_UNAVAILABLE")
-        return analyze_image(data, content_type, token, language)
+        return _analyze_image(data, content_type, token, language)
 
 
 def main():
