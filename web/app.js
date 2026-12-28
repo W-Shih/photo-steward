@@ -120,7 +120,7 @@ byId("upload-form").addEventListener("submit", async (event) => {
     if (response.ok) renderResult(data);
     else showStatus(data.error || "分析失敗，請重試。", true);
   } catch {
-    if (request === activeRequest) showStatus("無法取得分析結果，請確認本機服務仍在運行。", true);
+    if (request === activeRequest) showStatus("無法連線至看圖管家，請稍後再試。", true);
   } finally {
     if (request === activeRequest) {
       activeRequest = null;

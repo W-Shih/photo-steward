@@ -5,6 +5,7 @@ import os
 import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import BoundedSemaphore
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -12,6 +13,7 @@ ROOT = Path(__file__).resolve().parent
 API_URL = "https://space.ai-builders.com/backend/v1/chat/completions"
 MODEL = "gemini-3.8-flash"
 MAX_BYTES = 8 * 1024 * 1024
+ANALYSIS_SLOTS = BoundedSemaphore(2)
 IMAGE_EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -162,12 +164,17 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def valid_host(self):
+        if self.server.server_address[0] == "0.0.0.0":
+            return True
         port = self.server.server_port
         return self.headers.get("Host") in {f"127.0.0.1:{port}", f"localhost:{port}"}
 
     def do_GET(self):
         if not self.valid_host():
             self.send_json(403, {"error": "請以本機網址開啟應用程式。"})
+            return
+        if self.path == "/healthz":
+            self.send_json(200, {"status": "ok"})
             return
         asset = ASSETS.get(self.path)
         if asset is None:
@@ -178,16 +185,23 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         origin = self.headers.get("Origin")
-        if not self.valid_host() or (origin and origin != f"http://{self.headers['Host']}"):
-            self.send_json(403, {"error": "請從本機應用程式上傳圖片。"})
+        scheme = "https" if self.server.server_address[0] == "0.0.0.0" else "http"
+        host = self.headers.get("Host")
+        if not host or not self.valid_host() or (origin and origin != f"{scheme}://{host}"):
+            self.send_json(403, {"error": "請從看圖管家頁面上傳圖片。"})
             return
         if self.path != "/api/analyze":
             self.send_json(404, {"error": "找不到此功能。"})
+            return
+        if not ANALYSIS_SLOTS.acquire(blocking=False):
+            self.send_json(429, {"error": "目前有圖片正在分析，請稍後再試。"})
             return
         try:
             self.send_json(200, self.analyze_upload())
         except AnalysisError as error:
             self.send_json(error.status, {"error": str(error)})
+        finally:
+            ANALYSIS_SLOTS.release()
 
     def analyze_upload(self):
         if self.headers.get("Transfer-Encoding"):
@@ -221,9 +235,10 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description="AI 視覺看圖管家")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--host", choices=("127.0.0.1", "0.0.0.0"), default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=os.getenv("PORT", "8000"))
     args = parser.parse_args()
-    with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
+    with ThreadingHTTPServer((args.host, args.port), Handler) as server:
         print(f"Photo Steward is running at http://127.0.0.1:{server.server_port}", flush=True)
         try:
             server.serve_forever()
