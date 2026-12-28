@@ -28,6 +28,8 @@ AI Builders reads the `Dockerfile` at the root of the selected branch in a publi
 
 Use `deploy-config.example.json` as the request template. Fill in the public GitHub repository URL, service name, and branch. AI Builders injects `AI_BUILDER_TOKEN` at runtime. Use `env_vars` for non-sensitive configuration only.
 
+Set `PHOTO_STEWARD_PUBLIC_ORIGIN` in `env_vars` to the site's public HTTPS origin, for example `https://your-service-name.ai-builders.space`. Use the scheme and hostname without a trailing slash so the backend can recognize uploads from the public page behind the proxy.
+
 ## Repository guidelines
 
 [English (US)](AGENTS.md) · [繁體中文（台灣）](translations/agent-guidelines.zh-TW.md)

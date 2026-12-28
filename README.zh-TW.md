@@ -28,6 +28,8 @@ AI Builders 從公開 GitHub 倉庫指定分支的根目錄讀取 `Dockerfile`�
 
 部署請求可參考 `deploy-config.example.json`。設定實際的公開 GitHub 倉庫網址、服務名稱與分支。AI Builders 會在執行時注入 `AI_BUILDER_TOKEN`，部署填寫的 `env_vars` 僅供非敏感設定使用。
 
+在 `env_vars` 中將 `PHOTO_STEWARD_PUBLIC_ORIGIN` 設為網站公開的 HTTPS 來源，例如 `https://your-service-name.ai-builders.space`。請填入協定與主機名稱，尾端省略斜線，讓後端在雲端代理轉送請求時仍能辨識從公開頁面發出的上傳。
+
 ## 專案協作規範
 
 [English (US)](AGENTS.md) · [繁體中文（台灣）](translations/agent-guidelines.zh-TW.md)

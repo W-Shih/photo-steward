@@ -224,10 +224,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         """Check the request origin and run image analysis."""
         origin = self.headers.get("Origin")
-        # Expect HTTPS at the cloud proxy and HTTP for local runs.
-        scheme = "https" if self.server.server_address[0] == "0.0.0.0" else "http"
         host = self.headers.get("Host")
-        if not host or not self.valid_host() or (origin and origin != f"{scheme}://{host}"):
+        expected_origin = f"http://{host}"
+        if self.server.server_address[0] == "0.0.0.0":
+            # The cloud proxy can replace Host before forwarding the request.
+            expected_origin = os.getenv("PHOTO_STEWARD_PUBLIC_ORIGIN") or f"https://{host}"
+        if not host or not self.valid_host() or (origin and origin != expected_origin):
             self.send_json(403, {"error": "REQUEST_NOT_ALLOWED"})
             return
         # The HTTP server dispatches by method. This handler dispatches by path.

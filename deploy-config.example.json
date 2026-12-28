@@ -1,6 +1,8 @@
 {
   "repo_url": "https://github.com/YOUR_USERNAME/YOUR_PUBLIC_REPOSITORY",
-  "service_name": "photo-steward",
+  "service_name": "your-service-name",
   "branch": "main",
-  "env_vars": {}
+  "env_vars": {
+    "PHOTO_STEWARD_PUBLIC_ORIGIN": "https://your-service-name.ai-builders.space"
+  }
 }
