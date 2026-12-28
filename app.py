@@ -1,3 +1,5 @@
+"""Serve the Photo Steward web app and relay image analysis to AI Builders."""
+
 import argparse
 import base64
 import json
@@ -13,8 +15,10 @@ ROOT = Path(__file__).resolve().parent
 API_URL = "https://space.ai-builders.com/backend/v1/chat/completions"
 MODEL = "gemini-3.8-flash"
 MAX_BYTES = 8 * 1024 * 1024
+# Limit concurrent uploads and model requests to bound memory use.
 ANALYSIS_SLOTS = BoundedSemaphore(2)
 IMAGE_EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+# Only these paths can read files from disk through the HTTP server.
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
@@ -30,17 +34,22 @@ filename：簡短可辨識的檔名主體，不含副檔名或路徑，建議以
 
 
 class AnalysisError(Exception):
+    """Carry an HTTP status and a message safe to display in the browser."""
+
     def __init__(self, status, message):
         super().__init__(message)
         self.status = status
 
 
 class NoRedirect(HTTPRedirectHandler):
+    """Keep the bearer token and image upload on the configured API endpoint."""
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
 
 
 def load_token():
+    """Read the token from the environment, falling back to the local .env."""
     token = os.environ.get("AI_BUILDER_TOKEN", "").strip()
     if token:
         return token
@@ -58,6 +67,7 @@ def load_token():
 
 
 def detect_image(data):
+    """Return the media type for a supported file signature, or None."""
     if data.startswith(b"\xff\xd8\xff"):
         return "image/jpeg"
     if data.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -68,12 +78,15 @@ def detect_image(data):
 
 
 def required_text(value, limit):
+    """Return trimmed, length-limited text or raise ValueError."""
     if not isinstance(value, str) or not value.strip():
         raise ValueError("Expected a nonempty string")
     return value.strip()[:limit]
 
 
 def parse_analysis(body, image_type):
+    """Validate the model's JSON and return the fields used by the web app."""
+    # The API wraps the model's JSON text inside a chat response.
     content = body["choices"][0]["message"]["content"]
     result = json.loads(content)
     if not isinstance(result, dict):
@@ -86,6 +99,7 @@ def parse_analysis(body, image_type):
         {"group": required_text(tag["group"], 32), "value": required_text(tag["value"], 100)}
         for tag in tags[:6]
     ]
+    # Clean the name for Windows and use the detected extension.
     stem = required_text(result["filename"], 120)
     stem = re.sub(r"\.(?:jpe?g|png|webp)$", "", stem, flags=re.IGNORECASE)
     stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "-", stem)
@@ -101,6 +115,7 @@ def parse_analysis(body, image_type):
 
 
 def analyze_image(data, image_type, token):
+    """Send an image to AI Builders and return its normalized analysis."""
     image_data = base64.b64encode(data).decode("ascii")
     payload = {
         "model": MODEL,
@@ -143,6 +158,8 @@ def analyze_image(data, image_type, token):
 
 
 class Handler(BaseHTTPRequestHandler):
+    """Serve the frontend, health check, and image analysis endpoint."""
+
     def send_content(self, status, body, content_type):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
@@ -170,6 +187,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.headers.get("Host") in {f"127.0.0.1:{port}", f"localhost:{port}"}
 
     def do_GET(self):
+        """Serve an allowed static asset or the health check."""
         if not self.valid_host():
             self.send_json(403, {"error": "請以本機網址開啟應用程式。"})
             return
@@ -184,7 +202,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_content(200, (ROOT / "web" / filename).read_bytes(), content_type)
 
     def do_POST(self):
+        """Check the request origin and run image analysis."""
         origin = self.headers.get("Origin")
+        # Expect HTTPS at the cloud proxy and HTTP for local runs.
         scheme = "https" if self.server.server_address[0] == "0.0.0.0" else "http"
         host = self.headers.get("Host")
         if not host or not self.valid_host() or (origin and origin != f"{scheme}://{host}"):
@@ -204,6 +224,8 @@ class Handler(BaseHTTPRequestHandler):
             ANALYSIS_SLOTS.release()
 
     def analyze_upload(self):
+        """Validate the upload body before sending the image for analysis."""
+        # Reject oversized uploads before reading the body.
         if self.headers.get("Transfer-Encoding"):
             raise AnalysisError(400, "上傳請求格式無效。")
         try:
@@ -234,6 +256,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    """Start the HTTP server using the requested host and port."""
     parser = argparse.ArgumentParser(description="AI 視覺看圖管家")
     parser.add_argument("--host", choices=("127.0.0.1", "0.0.0.0"), default="127.0.0.1")
     parser.add_argument("--port", type=int, default=os.getenv("PORT", "8000"))

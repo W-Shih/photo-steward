@@ -1,3 +1,4 @@
+// Preview the selected image, submit it for analysis, and display the result.
 const byId = (id) => document.getElementById(id);
 const input = byId("image");
 const dropzone = byId("dropzone");
@@ -26,6 +27,7 @@ function showStatus(message, isError = false) {
 }
 
 function selectFile(file) {
+  // Cancel the pending browser request and clear the previous image's results.
   activeRequest?.abort();
   activeRequest = null;
   selection = null;
@@ -41,6 +43,7 @@ function selectFile(file) {
   byId("picker-label").textContent = "選擇圖片";
   byId("file-name").hidden = true;
 
+  // The extension is a fallback when the browser does not report a supported type.
   const extension = file.name.split(".").at(-1).toLowerCase();
   const type = supportedTypes.has(file.type) ? file.type : mimeByExtension[extension];
   if (!supportedTypes.has(type)) {
@@ -53,6 +56,7 @@ function selectFile(file) {
   }
 
   selection = { file, type };
+  // A local object URL lets the browser preview the image before upload.
   previewUrl = URL.createObjectURL(file.slice(0, file.size, type));
   preview.src = previewUrl;
   preview.hidden = false;
@@ -83,6 +87,7 @@ dropzone.addEventListener("drop", (event) => {
 });
 
 function renderResult(analysis) {
+  // Render model output as plain text so the browser does not interpret it as HTML.
   byId("category").textContent = analysis.category;
   byId("summary").textContent = analysis.summary;
   byId("filename").textContent = analysis.filename;
@@ -109,6 +114,7 @@ byId("upload-form").addEventListener("submit", async (event) => {
   copyStatus.textContent = "";
   showStatus("正在分析圖片，請稍候。");
   try {
+    // Send raw image bytes to our backend, which supplies the AI Builders token.
     const response = await fetch("/api/analyze", {
       method: "POST",
       headers: { "Content-Type": selection.type },
@@ -116,6 +122,7 @@ byId("upload-form").addEventListener("submit", async (event) => {
       signal: request.signal,
     });
     const data = await response.json();
+    // A response for a previous selection must never replace the current result.
     if (request !== activeRequest) return;
     if (response.ok) renderResult(data);
     else showStatus(data.error || "分析失敗，請重試。", true);
