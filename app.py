@@ -96,6 +96,7 @@ def _parse_analysis(body, image_type):
     # The API wraps the model's JSON text inside a chat response.
     content = body["choices"][0]["message"]["content"]
     results = json.loads(content)
+    # Both languages must be valid before we send any results to the browser.
     return {
         language: _normalize_analysis(results[language], image_type, language)
         for language in ANALYSIS_LANGUAGES
@@ -133,6 +134,7 @@ def _normalize_analysis(result, image_type, language):
 
 def _analyze_image(data, image_type, token):
     """Send one image to AI Builders and return its two localized analyses."""
+    # The upstream API accepts a data URL embedded in the chat request.
     image_data = base64.b64encode(data).decode("ascii")
     payload = {
         "model": MODEL,
@@ -211,6 +213,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/healthz":
             self.send_json(200, {"status": "ok"})
             return
+        # Resolve only known routes to asset files on disk.
         asset = ASSETS.get(self.path)
         if asset is None:
             self.send_json(404, {"error": "NOT_FOUND"})
@@ -227,6 +230,7 @@ class Handler(BaseHTTPRequestHandler):
         if not host or not self.valid_host() or (origin and origin != f"{scheme}://{host}"):
             self.send_json(403, {"error": "REQUEST_NOT_ALLOWED"})
             return
+        # The HTTP server dispatches by method. This handler dispatches by path.
         if self.path != "/api/analyze":
             self.send_json(404, {"error": "NOT_FOUND"})
             return
@@ -234,6 +238,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(429, {"error": "SERVER_BUSY"})
             return
         try:
+            # Wrap the two locale entries in the shape consumed by app.js.
             self.send_json(200, {"results": self.analyze_upload()})
         except AnalysisError as error:
             self.send_json(error.status, {"error": error.code})
@@ -263,6 +268,7 @@ class Handler(BaseHTTPRequestHandler):
             raise AnalysisError(408, "UPLOAD_TIMEOUT") from None
         finally:
             self.connection.settimeout(None)
+        # Check the actual bytes as well as the media type declared by the browser.
         if len(data) != length or _detect_image(data) != content_type:
             raise AnalysisError(415, "INVALID_IMAGE")
 

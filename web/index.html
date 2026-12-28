@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- data-message is a lookup key that app.js uses to translate this text. -->
   <title data-message="title">AI Photo Steward</title>
   <link rel="stylesheet" href="/style.css">
   <!-- defer lets the browser build the page before app.js looks up elements. -->
@@ -17,6 +18,7 @@
       </div>
       <label class="language-picker">
         <span data-message="languageLabel">Language</span>
+        <!-- JavaScript reads the selected option's value, such as en-US. -->
         <select id="language">
           <option value="en-US" lang="en-US" selected>English (US)</option>
           <option value="zh-TW" lang="zh-TW">繁體中文（台灣）</option>
@@ -47,12 +49,14 @@
           </div>
           <p id="file-name" class="file-name" hidden></p>
           <p class="file-hint" data-message="fileHint">JPG, PNG, or WebP · Up to 8 MB</p>
+          <!-- This button submits its enclosing form. app.js enables it after file selection. -->
           <button id="analyze" class="primary" type="submit" disabled>Analyze image</button>
         </form>
         <p class="privacy" data-message="privacy">The server sends your image to AI Builders when you start an analysis.</p>
       </section>
       <section class="panel result-panel" aria-labelledby="result-title">
         <h2 id="result-title" data-message="resultTitle">Analysis results</h2>
+        <!-- A status region lets screen readers announce updates such as loading or errors. -->
         <p id="status" class="status" role="status">Choose an image and start the analysis to see results here.</p>
         <!-- The labels use translation keys. JavaScript fills the empty result fields. -->
         <div id="result" hidden>
@@ -67,6 +71,7 @@
             </div>
             <div>
               <dt data-message="tags">Structured tags</dt>
+              <!-- id identifies the list for JavaScript. class connects it to its CSS rules. -->
               <dd><ul id="tags" class="tags"></ul></dd>
             </div>
             <div>

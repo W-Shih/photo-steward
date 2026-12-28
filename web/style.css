@@ -1,3 +1,4 @@
+/* Define shared colors and typography on the document's root element. */
 :root {
   color-scheme: light;
   font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
@@ -8,12 +9,15 @@
   --accent: #205a50;
 }
 
+/* With border-box, an element's declared width includes padding and borders. */
 * { box-sizing: border-box; }
+/* JavaScript sets element.hidden. Keep other display rules from overriding it. */
 [hidden] { display: none !important; }
 body { margin: 0; }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
+/* Show focus for keyboard navigation, including the input inside the picker. */
 button:focus-visible, select:focus-visible, .picker:focus-within {
   outline: 3px solid #28796c;
   outline-offset: 3px;
@@ -21,6 +25,7 @@ button:focus-visible, select:focus-visible, .picker:focus-within {
 
 .wrap { max-width: 1090px; margin: 0 auto; padding-inline: 26px; }
 .topbar { background: #fcfdf9; border-bottom: 1px solid var(--border); }
+/* Flexbox lays out the brand and language menu along one row and can wrap them. */
 .topbar-content { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; padding-block: 10px; }
 .brand { display: flex; align-items: center; gap: 10px; min-height: 45px; font-weight: 750; }
 .language-picker { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .87rem; }
@@ -44,6 +49,7 @@ button:focus-visible, select:focus-visible, .picker:focus-within {
 .intro { padding-block: 47px 27px; }
 h1 { margin: 0 0 9px; font-size: clamp(33px, 5vw, 53px); letter-spacing: -.035em; }
 .intro p { margin: 0; color: var(--muted); line-height: 1.7; }
+/* Grid gives the upload and results panels two columns, with more room for results. */
 .workspace { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 18px; padding-bottom: 40px; }
 .panel { min-width: 0; padding: 25px; border: 1px solid var(--border); border-radius: 19px; background: #fff; }
 h2 { margin: 0 0 19px; font-size: 19px; }
@@ -59,6 +65,7 @@ h2 { margin: 0 0 19px; font-size: 19px; }
   background: #f4f8f5;
   text-align: center;
 }
+/* JavaScript adds dragging to the drop zone while a file is over it. */
 .dropzone.dragging { background: #e4f2eb; border-color: var(--accent); }
 .invite p { margin: 10px 0 0; }
 .upload-icon {
@@ -81,6 +88,7 @@ h2 { margin: 0 0 19px; font-size: 19px; }
   background: #fff;
   cursor: pointer;
 }
+/* Visually hide the native input while the surrounding label opens the picker. */
 .picker input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .file-name { margin: 9px 0 0; overflow-wrap: anywhere; font-size: .9rem; }
 .file-hint, .privacy { color: var(--muted); font-size: .83rem; line-height: 1.65; }
@@ -110,12 +118,14 @@ h2 { margin: 0 0 19px; font-size: 19px; }
   text-align: center;
   line-height: 1.6;
 }
+/* With no space, .status.error matches one element with both classes. */
 .status.error { color: #992c24; border-color: #f2d7d0; background: #fff6f4; }
 .details { display: grid; gap: 19px; margin: 0; }
 .details > div + div { padding-top: 15px; border-top: 1px solid #e6ece8; }
 dt { margin-bottom: 6px; color: var(--muted); font-size: .87rem; font-weight: 650; }
 dd { margin: 0; line-height: 1.65; overflow-wrap: anywhere; }
 .category { font-weight: 750; font-size: 1.15rem; }
+/* The list controls layout, each li is a tag, and its span styles the group label. */
 .tags { display: flex; flex-wrap: wrap; gap: 7px; padding: 0; margin: 0; list-style: none; }
 .tags li { padding: 4px 9px; border-radius: 6px; background: #e9f3ed; font-size: .87rem; }
 .tags span { margin-right: 5px; color: var(--accent); font-weight: 700; }
@@ -125,6 +135,7 @@ dd { margin: 0; line-height: 1.65; overflow-wrap: anywhere; }
 .copy-status { margin: 5px 0 0; font-size: .85rem; color: var(--muted); }
 .copy-status:empty { margin: 0; }
 
+/* Stack the panels when the viewport is too narrow for two columns. */
 @media (max-width: 720px) {
   .workspace { grid-template-columns: 1fr; }
   .intro { padding-top: 32px; }

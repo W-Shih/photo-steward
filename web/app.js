@@ -15,6 +15,7 @@ const copyStatus = byId("copy-status");
 const languagePicker = byId("language");
 const defaultLanguage = "en-US";
 const languageStorageKey = "photo-steward-language";
+// Interface text and error messages live here. Analysis content comes from the API.
 const messages = {
   "en-US": {
     title: "AI Photo Steward",
@@ -129,6 +130,7 @@ let statusMessage = { key: "idle", isError: false };
 function renderStatus() {
   const { key, isError } = statusMessage;
   status.textContent = key ? messages[language][key] : "";
+  // CSS uses .status.error to style this element when it has both classes.
   status.classList.toggle("error", isError);
   status.hidden = !key;
 }
@@ -144,6 +146,7 @@ function showCopyStatus(key) {
 
 function renderControls() {
   const text = messages[language];
+  // Derive whether the submit button is usable from the current browser state.
   analyze.disabled = !selection || Boolean(activeRequest);
   analyze.textContent = activeRequest ? text.analyzing : text.analyze;
   byId("picker-label").textContent = selection ? text.replaceImage : text.chooseImage;
@@ -155,6 +158,7 @@ function renderLanguage() {
   document.documentElement.lang = language;
   languagePicker.value = language;
   for (const element of document.querySelectorAll("[data-message]")) {
+    // dataset.message reads the element's data-message attribute.
     element.textContent = text[element.dataset.message];
   }
   preview.alt = text.previewAlt;
@@ -164,6 +168,7 @@ function renderLanguage() {
 }
 
 try {
+  // Only the language preference survives a reload. The analysis stays in memory.
   const savedLanguage = localStorage.getItem(languageStorageKey);
   if (Object.hasOwn(messages, savedLanguage)) language = savedLanguage;
 } catch {
@@ -260,9 +265,11 @@ function renderResult() {
     const tag = document.createElement("li");
     const label = document.createElement("span");
     label.textContent = group;
+    // Add the styled label first and the plain text value second.
     tag.append(label, document.createTextNode(value));
     return tag;
   });
+  // Spread passes each list item as its own argument.
   byId("tags").replaceChildren(...tags);
   showCopyStatus("");
   showStatus("");
@@ -273,6 +280,7 @@ byId("upload-form").addEventListener("submit", async (event) => {
   // Use fetch instead of the browser's default form submission, which navigates
   // away from the page. This lets us update the current DOM with the response.
   event.preventDefault();
+  // Require a valid selection and keep repeated submits from starting another request.
   if (!selection || activeRequest) return;
   const request = new AbortController();
   activeRequest = request;
@@ -283,17 +291,20 @@ byId("upload-form").addEventListener("submit", async (event) => {
   showStatus("loading");
   try {
     // Send raw image bytes to our backend, which supplies the AI Builders token.
+    // The leading slash resolves the endpoint against the current site's origin.
     const response = await fetch("/api/analyze", {
       method: "POST",
       headers: { "Content-Type": selection.type },
       body: selection.file,
       signal: request.signal,
     });
+    // fetch gives us an HTTP response. json() reads and parses its body.
     const data = await response.json();
     // A response for a previous selection must never replace the current result.
     if (request !== activeRequest) return;
     // fetch returns a Response for HTTP errors, too. response.ok is true for 2xx.
     if (response.ok) {
+      // One response supplies both versions. The picker reuses this object.
       resultsByLanguage = data.results;
       renderResult();
     } else {
