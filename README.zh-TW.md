@@ -1,0 +1,17 @@
+# AI 視覺看圖管家
+
+[English (US)](README.md) · 繁體中文（台灣）
+
+## 在本機執行
+
+使用 `uv` 在專案目錄啟動本機服務，然後開啟 [http://127.0.0.1:8000](http://127.0.0.1:8000)。
+
+```powershell
+uv --no-cache run --offline python app.py
+```
+
+若還沒設定金鑰，將 `.env.example` 複製為 `.env` 並填入 `AI_BUILDER_TOKEN`。也可以由執行服務的環境提供同名變數。使用 `--port 8001` 可更換連接埠。
+
+選擇一張 JPG、PNG 或 WebP 圖片（上限 8 MB），按下「分析圖片」後，後端透過 AI Builders 的 `gemini-3.8-flash` 取得圖片類別、核心文字摘要、結構化標籤和建議檔名。如果本機的 `lesson5_sample_cards/` 有隨課圖片，可用來自測。
+
+本機模式預設只監聽 `127.0.0.1`。後端會將上傳的圖片送至 AI Builders 分析，應用程式只在記憶體中處理圖片。你可以複製建議檔名，再自行替檔案重新命名。

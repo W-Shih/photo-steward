@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 視覺看圖管家</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap brand"><span aria-hidden="true" class="brand-mark">◈</span> 看圖管家</div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>AI 視覺看圖管家</h1>
+      <p>從圖片擷取重點、整理標籤，為檔案找個好名字。</p>
+    </div>
+    <div class="workspace">
+      <section class="panel" aria-labelledby="upload-title">
+        <h2 id="upload-title">上傳圖片</h2>
+        <form id="upload-form">
+          <div id="dropzone" class="dropzone">
+            <img id="preview" alt="所選圖片預覽" hidden>
+            <div id="upload-invite" class="invite">
+              <div class="upload-icon" aria-hidden="true">↑</div>
+              <p>拖曳圖片到這裡</p>
+            </div>
+            <label class="picker">
+              <input id="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+              <span id="picker-label">選擇圖片</span>
+            </label>
+          </div>
+          <p id="file-name" class="file-name" hidden></p>
+          <p class="file-hint">JPG、PNG、WebP · 上限 8 MB</p>
+          <button id="analyze" class="primary" type="submit" disabled>分析圖片</button>
+        </form>
+        <p class="privacy">開始分析時，圖片會由本機後端送至 AI Builders。</p>
+      </section>
+      <section class="panel result-panel" aria-labelledby="result-title">
+        <h2 id="result-title">分析結果</h2>
+        <p id="status" class="status" role="status">選擇圖片並開始分析，結果會顯示在這裡。</p>
+        <div id="result" hidden>
+          <dl class="details">
+            <div>
+              <dt>圖片類別</dt>
+              <dd id="category" class="category"></dd>
+            </div>
+            <div>
+              <dt>核心文字摘要</dt>
+              <dd id="summary"></dd>
+            </div>
+            <div>
+              <dt>結構化標籤</dt>
+              <dd><ul id="tags" class="tags"></ul></dd>
+            </div>
+            <div>
+              <dt>檔案重新命名建議</dt>
+              <dd class="filename-box">
+                <code id="filename"></code>
+                <button id="copy-name" type="button">複製</button>
+              </dd>
+            </div>
+          </dl>
+          <p id="copy-status" class="copy-status" role="status"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
