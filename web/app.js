@@ -119,7 +119,6 @@ const supportedTypes = new Set(Object.values(mimeByExtension));
 
 // This state belongs to the open browser tab. It survives DOM updates.
 let selection = null;
-let previewUrl = null;
 let activeRequest = null;
 // Keep both analyses in memory so changing the language only updates the DOM.
 let resultsByLanguage = null;
@@ -193,14 +192,13 @@ function selectFile(file) {
   // server may still finish work that already started.
   activeRequest?.abort();
   activeRequest = null;
+  // Release the preview before clearing the selection that owns it.
+  if (selection) URL.revokeObjectURL(selection.previewUrl);
   selection = null;
   resultsByLanguage = null;
   result.hidden = true;
   showCopyStatus("");
   renderControls();
-  // Release the old preview URL before creating one for a different file.
-  if (previewUrl) URL.revokeObjectURL(previewUrl);
-  previewUrl = null;
   preview.removeAttribute("src");
   preview.hidden = true;
   byId("upload-invite").hidden = false;
@@ -218,11 +216,14 @@ function selectFile(file) {
     return;
   }
 
-  selection = { file, type };
   // The object URL points to the local file in this browser tab. Previewing
   // the image does not make an HTTP request.
-  previewUrl = URL.createObjectURL(file.slice(0, file.size, type));
-  preview.src = previewUrl;
+  selection = {
+    file,
+    type,
+    previewUrl: URL.createObjectURL(file.slice(0, file.size, type)),
+  };
+  preview.src = selection.previewUrl;
   preview.hidden = false;
   byId("upload-invite").hidden = true;
   byId("file-name").textContent = file.name;
